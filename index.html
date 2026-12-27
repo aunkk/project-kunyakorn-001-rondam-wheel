@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วงล้อสุ่มโควต้า — Host Wheel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>วงล้อสุ่ม</h1>
+          <p class="subtitle">โอกาสเท่ากันทุกช่อง · ครบจำนวนแล้วนำออกจากวงล้ออัตโนมัติ</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="soundToggle" class="btn btn-ghost" type="button" aria-pressed="true">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+          <span id="soundLabel">เสียงเปิด</span>
+        </button>
+        <button id="undoBtn" class="btn btn-ghost" type="button" disabled title="ย้อนกลับการยืนยันล่าสุด">
+          ↩ ย้อนกลับ
+        </button>
+        <button id="saveBtn" class="btn btn-soft" type="button">
+          บันทึกข้อมูล
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left: Wheel Stage -->
+      <section class="stage-card" aria-label="พื้นที่วงล้อสุ่ม">
+        <div class="stage-meta">
+          <div class="stat-pill">
+            <span class="stat-label">ช่องบนวงล้อ</span>
+            <strong id="activeCount">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">ชิ้นคงเหลือรวม</span>
+            <strong id="remainingTotal">0</strong>
+          </div>
+        </div>
+
+        <div class="wheel-wrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheelCanvas" width="900" height="900" aria-label="วงล้อสุ่ม"></canvas>
+
+          <button id="spinCenterBtn" class="spin-center-btn" type="button" aria-label="หมุนวงล้อ">
+            หมุน
+          </button>
+
+          <div id="emptyWheelState" class="empty-wheel" hidden>
+            <p class="empty-title">ยังไม่มีรายการบนวงล้อ</p>
+            <p class="empty-sub">เพิ่มประเภทและจำนวนชิ้นทางด้านขวาเพื่อเริ่มสุ่ม</p>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <button id="spinBtn" class="btn btn-primary btn-lg" type="button">
+            หมุนวงล้อสุ่ม
+          </button>
+          <p id="statusText" class="status-text" role="status" aria-live="polite">
+            พร้อมสุ่ม
+          </p>
+        </div>
+      </section>
+
+      <!-- Right: Host Controls -->
+      <aside class="panel" aria-label="จัดการรายการและประวัติ">
+        <section class="panel-section">
+          <div class="section-head">
+            <h2>เพิ่มรายการ</h2>
+            <span id="saveStatus" class="save-badge">บันทึกอัตโนมัติ</span>
+          </div>
+
+          <form id="addForm" class="add-form" novalidate>
+            <div class="field">
+              <label for="itemName">ชื่อประเภท</label>
+              <input
+                id="itemName"
+                name="itemName"
+                type="text"
+                placeholder="เช่น รางวัลใหญ่, แก้วน้ำ"
+                maxlength="48"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="field field-qty">
+              <label for="itemQty">จำนวนชิ้น</label>
+              <input
+                id="itemQty"
+                name="itemQty"
+                type="number"
+                min="1"
+                max="999"
+                step="1"
+                value="1"
+                inputmode="numeric"
+                required
+              />
+            </div>
+
+            <button class="btn btn-primary btn-add" type="submit" aria-label="เพิ่มรายการ">
+              +
+            </button>
+          </form>
+          <p id="formError" class="form-error" role="alert" hidden></p>
+        </section>
+
+        <section class="panel-section list-section">
+          <div class="section-head">
+            <h2>รายการทั้งหมด</h2>
+            <div class="head-actions">
+              <button id="resetCountsBtn" class="link-btn" type="button">รีเซ็ตจำนวน</button>
+              <span class="divider-dot" aria-hidden="true">·</span>
+              <button id="clearAllBtn" class="link-btn link-danger" type="button">ล้างทั้งหมด</button>
+            </div>
+          </div>
+
+          <ul id="itemList" class="item-list" aria-label="รายการประเภทบนวงล้อ"></ul>
+
+          <div id="emptyListHint" class="empty-list-hint" hidden>
+            ยังไม่มีรายการ กดปุ่ม <strong>+</strong> เพื่อเพิ่มทีละประเภท
+          </div>
+        </section>
+
+        <section class="panel-section history-section">
+          <div class="section-head">
+            <h2>ประวัติการรับ</h2>
+            <button id="clearHistoryBtn" class="link-btn" type="button">ล้างประวัติ</button>
+          </div>
+
+          <ol id="historyList" class="history-list"></ol>
+          <p id="emptyHistoryHint" class="empty-history">ยังไม่มีประวัติการยืนยันผล</p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-chip-wrap">
+        <span id="modalSwatch" class="modal-swatch"></span>
+        <span id="modalBadge" class="modal-badge">รอโฮสต์ยืนยัน</span>
+      </div>
+
+      <h2 id="modalTitle" class="modal-title"></h2>
+      <p id="modalMessage" class="modal-message"></p>
+      <p id="modalMeta" class="modal-meta"></p>
+
+      <div class="modal-actions">
+        <button id="rejectBtn" class="btn btn-soft btn-modal" type="button">
+          ไม่รับ (คงจำนวนไว้)
+        </button>
+        <button id="acceptBtn" class="btn btn-primary btn-modal" type="button">
+          ยืนยันรับของ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
